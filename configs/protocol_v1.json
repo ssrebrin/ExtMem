@@ -1,0 +1,31 @@
+{
+  "protocol_version": "1.0.0",
+  "mode": "fixed_retrieval",
+  "llm": {
+    "runtime": "ollama",
+    "url": "http://127.0.0.1:11434",
+    "model": "llama3.1:8b",
+    "expected_digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 128,
+    "timeout_seconds": 180
+  },
+  "vector": {
+    "model": "intfloat/multilingual-e5-base",
+    "revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+    "query_prefix": "query: ",
+    "document_prefix": "passage: ",
+    "normalize_embeddings": true,
+    "device": "cpu",
+    "torch_threads": 4,
+    "main_engine": "qdrant",
+    "pilot_engine": "qdrant",
+    "qdrant_url": "http://127.0.0.1:6333"
+  },
+  "retrieval": {"k_values": [1, 3, 5], "candidate_limit": 20},
+  "context": {"total_input_budgets": [512, 1024, 2048], "pilot_budget": 1024, "counter": "ollama_prompt_eval_count_probe"},
+  "measurement": {"main_repetitions": 3, "bootstrap_iterations": 2000, "confidence_level": 0.95, "bootstrap_seed": 42},
+  "dataset": {"seed": 42, "test_groups": [50, 500, 2000], "test_query_groups": 50, "dev_groups": 20}
+}

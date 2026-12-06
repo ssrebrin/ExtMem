@@ -1,0 +1,14 @@
+{
+  "protocol": "protocol_v1.json",
+  "dataset_path": "../data/controlled/v1/dev/dataset.json",
+  "output_dir": "../results/stage4",
+  "query_selection": "diagnostic",
+  "methods": {
+    "bm25": {"adapter": "bm25"},
+    "vector": {"adapter": "qdrant", "embedding": "e5"},
+    "graph": {"adapter": "graph"},
+    "hierarchical": {"adapter": "hierarchical"},
+    "structured": {"adapter": "structured"}
+  },
+  "llm_model": "protocol"
+}

@@ -1,0 +1,13 @@
+{
+  "dataset": "criminal_code",
+  "dataset_path": "../data/criminal_code/Ugolovnyy_kodex_Rossiyskoy_Federatsii.pdf",
+  "queries_path": "../data/criminal_code/queries.json",
+  "results_dir": "../results/criminal_code/benchmark",
+  "backend": "bm25",
+  "scenario_name": "Russian Criminal Code",
+  "embedding_model": "intfloat/multilingual-e5-base",
+  "document_prefix": "passage: ",
+  "query_prefix": "query: ",
+  "k_values": [1, 3, 5],
+  "batch_size": 32
+}

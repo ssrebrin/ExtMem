@@ -1,0 +1,87 @@
+
+[
+  {
+    "id": "q1",
+    "query": "Какую СУБД использует Atlas?",
+    "expected_ids": ["f1"],
+    "expected_answer": "PostgreSQL",
+    "type": "direct"
+  },
+  {
+    "id": "q2",
+    "query": "Где проект Atlas хранит свои данные?",
+    "expected_ids": ["f1"],
+    "expected_answer": "PostgreSQL",
+    "type": "paraphrase"
+  },
+  {
+    "id": "q3",
+    "query": "Какая система управляет реляционными данными в Atlas?",
+    "expected_ids": ["f1"],
+    "expected_answer": "PostgreSQL",
+    "type": "semantic"
+  },
+  {
+    "id": "q4",
+    "query": "В скольких регионах развернут Atlas?",
+    "expected_ids": ["f2"],
+    "expected_answer": "Три региона",
+    "type": "direct"
+  },
+  {
+    "id": "q5",
+    "query": "Как организовано географическое размещение Atlas?",
+    "expected_ids": ["f2"],
+    "expected_answer": "Три региона",
+    "type": "paraphrase"
+  },
+  {
+    "id": "q6",
+    "query": "Какой брокер событий используется в Borealis?",
+    "expected_ids": ["f3"],
+    "expected_answer": "Apache Kafka",
+    "type": "paraphrase"
+  },
+  {
+    "id": "q7",
+    "query": "На какую дату назначен релиз Atlas?",
+    "expected_ids": ["f4"],
+    "expected_answer": "15 ноября",
+    "type": "paraphrase"
+  },
+  {
+    "id": "q8",
+    "query": "На каком языке реализован сервис авторизации Borealis?",
+    "expected_ids": ["f5"],
+    "expected_answer": "Go",
+    "type": "paraphrase"
+  },
+  {
+    "id": "q9",
+    "query": "Какой кэш использует Atlas?",
+    "expected_ids": ["f6"],
+    "expected_answer": "Redis",
+    "type": "direct"
+  },
+  {
+    "id": "q10",
+    "query": "Какая основная база данных у Borealis?",
+    "expected_ids": ["f7"],
+    "expected_answer": "MySQL",
+    "type": "direct"
+  },
+  {
+    "id": "q11",
+    "query": "Сколько разработчиков работает над Atlas?",
+    "expected_ids": ["f8"],
+    "expected_answer": "Восемь разработчиков",
+    "type": "paraphrase"
+  },
+  {
+    "id": "q12",
+    "query": "Что известно о Kafka в проекте Atlas?",
+    "expected_ids": [],
+    "expected_answer": "Недостаточно данных.",
+    "type": "negative"
+  }
+]

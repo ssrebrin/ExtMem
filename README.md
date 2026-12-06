@@ -1,0 +1,129 @@
+# Внешняя память больших языковых моделей
+
+Программный комплекс для сравнительной оценки лексической, векторной, графовой, иерархической и структурированной памяти LLM.
+
+## Навигация
+
+| Что нужно | Где найти |
+|---|---|
+| Модели, сценарии, метрики и правила сравнения | [Протокол экспериментов](docs/EXPERIMENT_PROTOCOL.md) |
+| Датасеты, лицензии и ограничения | [Проверка источников](docs/research/DATASET_AUDIT.md) |
+| Подготовка данных и форматы импорта | [Данные проекта](data/README.md) |
+| Как подключить память или LLM | [Контракт памяти и конфигурация эксперимента](docs/development/MEMORY_CONTRACT.md) |
+
+## Структура проекта
+
+```text
+Diplom/
+├── run.py                  Единая точка запуска
+├── src/                    Код стенда и подготовки данных
+│   ├── canonical_memory/    Канонические данные, метрики и пилот
+│   ├── retrieval_datasets/  Загрузчики УК РФ, MemBench и общий формат данных поиска
+│   ├── database.py          Адаптеры Qdrant и SQLite/BM25
+│   ├── retrieval_benchmark.py Индексация, поиск, оценка и отчёты
+│   └── project_paths.py     Общие пути проекта
+├── configs/                Параметры экспериментов
+├── data/                   Данные, вопросы и сохранённые индексы
+│   ├── controlled/v1/      Smoke, dev и три test-корпуса
+│   ├── criminal_code/      PDF УК РФ и вопросы
+│   ├── examples/           Небольшой набор фактов и вопросов
+│   ├── indexes/            SQLite-индекс BM25
+│   └── membench/           Исходные файлы MemBench
+├── results/                Локальные результаты запусков и проверок
+├── docs/                   Протокол и руководства по настройке
+├── scripts/                Проверки и обработка результатов
+├── tests/                  Автоматические тесты
+└── docker/                 Файл образа Qdrant
+```
+
+## Начать работу
+
+В новом окружении установите зависимости и сгенерируйте контролируемые наборы:
+
+```powershell
+python -m pip install -r requirements-research.txt
+python run.py data generate
+```
+
+Посмотреть команды и проверить проект без запуска генеративной модели:
+
+```powershell
+python run.py --help
+python run.py test
+python run.py check-data
+```
+
+Полный пробный запуск с Ollama, закреплённой Llama, локальной E5 и Qdrant:
+
+```powershell
+python run.py data pilot --with-llm --vector-engine qdrant
+python run.py check-pilot
+```
+
+Проверить отдельный набор:
+
+```powershell
+python run.py data validate data/controlled/v1/smoke/dataset.json
+```
+
+Настройки по умолчанию находятся в `configs/`; автоматического скачивания моделей при пилоте нет. Команды с относительными входными путями запускаются из корня проекта. Сам `run.py` можно вызвать по полному пути из другой папки: стандартные пути данных и результатов определяются по расположению проекта.
+
+## Настроить оценку поиска
+
+Подготовьте входные данные выбранного сценария. Для MemBench выполните скачивание или укажите локальный ZIP. Для УК РФ положите PDF и вопросы по путям из [инструкции по данным](data/README.md).
+
+```powershell
+python -m pip install gdown
+python run.py fetch-membench
+```
+
+```powershell
+python run.py benchmark                                     # MemBench и Qdrant
+python run.py benchmark --config configs/criminal_code_benchmark.json # УК РФ и BM25
+```
+
+Чтобы прогнать тот же корпус на другом хранилище, скопируйте его конфиг и поменяйте `backend` на `bm25` или `qdrant`. Для Qdrant поднимите локальный контейнер командой `docker start qdrant` или укажите адрес сервера в `db_url`. BM25 по умолчанию использует SQLite в памяти. Относительные пути к данным и результатам отсчитываются от каталога конфига.
+
+Для векторного поиска укажите `embedding_model` и префиксы `document_prefix` и `query_prefix`, которые ожидает модель. Если модель работает с исходным текстом, задайте пустые префиксы. Каждый прогон строит собственный индекс. Конфиг, метаданные и CSV-отчёты сохраняются в `results_dir`. Модель генерации ответов задаётся отдельно, например через `python run.py experiment --model llama3.1:8b`.
+
+- **Новый датасет.** Добавьте загрузчик `load(config)` в [src/retrieval_datasets/](src/retrieval_datasets/). Он возвращает [`RetrievalDataset`](src/retrieval_datasets/contracts.py) с документами, запросами и отображением ID запросов в эталонные ID. Для поиска внутри диалога задайте одинаковый `scope_id` у запроса и доступных ему документов. Зарегистрируйте загрузчик в [`DATASET_LOADERS`](src/retrieval_datasets/__init__.py) и задайте его имя в поле `dataset` конфига.
+- **Новое хранилище.** Реализуйте [`DatabaseAdapter`](src/database.py) и зарегистрируйте фабрику через `register_database_adapter`. Для прогона задайте её имя в `backend` и передайте подключение в `db_url`. Метод `search` фильтрует кандидатов по `scope_id`, если он задан. Метод `delete_dataset` удаляет индекс текущего прогона.
+
+## Запустить эксперимент с изменениями памяти
+
+```powershell
+python run.py data experiment --config configs/experiment_stage4.json
+```
+
+Этот конфиг запускает все пять методов на восьми диагностических вопросах dev с генерацией Llama. Добавьте `--retrieval-only`, чтобы измерить только поиск. Для двух прежних реализаций можно использовать `configs/experiment_dev.json`. Установка, параметры методов и создание графиков по сохранённым запускам описаны в [руководстве по эксперименту](docs/development/MEMORY_CONTRACT.md).
+
+## Поиск по папке PDF
+
+Укажите папку с документами при индексации и поиске. Комплекс обработает все PDF с текстовым слоем, включая файлы в подпапках, и покажет найденные фрагменты с именем файла и номером страницы.
+
+```powershell
+python run.py collect --pdf-dir "data/pdf" --backend bm25
+python run.py search "поисковый запрос" --pdf-dir "data/pdf" --backend bm25
+```
+
+Повторите `collect` после добавления, замены или удаления файлов. Для PDF, состоящих из сканов, сначала выполните распознавание текста (OCR).
+
+## Команды
+
+| Команда | Назначение |
+|---|---|
+| `python run.py collect` | Индексация статей УК РФ или папки PDF с `--pdf-dir` |
+| `python run.py search` | Поиск статей или фрагментов PDF с `--pdf-dir` |
+| `python run.py evaluate` | Оценка поиска по УК РФ |
+| `python run.py experiment` | Малый опыт No Memory / BM25 / Vector / Oracle |
+| `python run.py benchmark` | Оценка поиска по конфигу. По умолчанию MemBench и Qdrant |
+| `python run.py fetch-membench` | Подготовка сценария MemBench из Google Drive или локального ZIP |
+| `python run.py compare` | Сравнение сохранённых результатов УК РФ |
+| `python run.py data` | Генерация, проверка, окружение и пилот |
+| `python run.py data experiment` | Единый сценарий памяти и LLM по конфигу |
+| `python run.py data report` | Сводные таблицы и графики по одному или нескольким сохранённым запускам |
+| `python run.py test` | Автоматические тесты |
+| `python run.py check-data` | Проверка пяти канонических наборов |
+| `python run.py check-pilot` | Проверка сохранённого полного пилота |
+
+После любой команды можно добавить `--help`.

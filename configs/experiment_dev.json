@@ -1,0 +1,18 @@
+{
+  "protocol": "protocol_v1.json",
+  "dataset_path": "../data/controlled/v1/dev/dataset.json",
+  "output_dir": "../results/memory_experiments",
+  "query_selection": "diagnostic",
+  "methods": {
+    "bm25": {"adapter": "bm25"},
+    "vector": {"adapter": "qdrant", "embedding": "e5"}
+  },
+  "llm_model": "llama-dev",
+  "models": {
+    "llama-dev": {
+      "runtime": "ollama",
+      "model": "llama3.1:8b",
+      "expected_digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e"
+    }
+  }
+}

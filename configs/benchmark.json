@@ -1,0 +1,13 @@
+{
+  "dataset": "membench",
+  "dataset_path": "../data/membench/Categorical data/FirstAgent/Single-hop.json",
+  "results_dir": "../results/membench",
+  "backend": "qdrant",
+  "collection_name": "membench_firstagent_single_hop",
+  "embedding_model": "intfloat/multilingual-e5-base",
+  "document_prefix": "passage: ",
+  "query_prefix": "query: ",
+  "k_values": [1, 3, 5],
+  "batch_size": 64,
+  "scenario_name": "FirstAgent / Single-hop"
+}
