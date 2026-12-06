@@ -131,7 +131,7 @@ class QdrantAdapter:
             raise DatabaseConnectionError(
                 f"Не удалось подключиться к Qdrant по адресу {self._connection}. "
                 "Проверьте, что Docker Desktop запущен и контейнер Qdrant работает "
-                "(docker start qdrant), а порт 6333 доступен."
+                "(docker start extmem-qdrant для контейнера из README), а порт 6333 доступен."
             ) from error
 
     def initialize(self, vector_size: int | None = None) -> None:

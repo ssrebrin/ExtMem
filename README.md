@@ -14,11 +14,11 @@
 ## Структура проекта
 
 ```text
-Diplom/
+ExtMem/
 ├── run.py                  Единая точка запуска
 ├── src/                    Код стенда и подготовки данных
 │   ├── canonical_memory/    Канонические данные, метрики и пилот
-│   ├── retrieval_datasets/  Загрузчики УК РФ, MemBench и общий формат данных поиска
+│   ├── retrieval_datasets/  Загрузчики УК РФ, MemBench и папок PDF
 │   ├── database.py          Адаптеры Qdrant и SQLite/BM25
 │   ├── retrieval_benchmark.py Индексация, поиск, оценка и отчёты
 │   └── project_paths.py     Общие пути проекта
@@ -38,10 +38,10 @@ Diplom/
 
 ## Начать работу
 
-В новом окружении установите зависимости и сгенерируйте контролируемые наборы:
+Для воспроизведения экспериментов используйте Python 3.12. Из корня проекта установите зависимости и сгенерируйте контролируемые наборы:
 
 ```powershell
-python -m pip install -r requirements-research.txt
+python -m pip install -r requirements-research.txt -c configs/stage4-constraints.txt
 python run.py data generate
 ```
 
@@ -53,7 +53,7 @@ python run.py test
 python run.py check-data
 ```
 
-Полный пробный запуск с Ollama, закреплённой Llama, локальной E5 и Qdrant:
+Для полного пробного запуска подготовьте Qdrant по инструкции ниже, запустите Ollama с закреплённой Llama и загрузите снимок E5 в локальный кеш. Версии и команда скачивания E5 указаны в [руководстве по окружению](docs/development/MEMORY_CONTRACT.md#окружение-и-запуск).
 
 ```powershell
 python run.py data pilot --with-llm --vector-engine qdrant
@@ -67,6 +67,17 @@ python run.py data validate data/controlled/v1/smoke/dataset.json
 ```
 
 Настройки по умолчанию находятся в `configs/`; автоматического скачивания моделей при пилоте нет. Команды с относительными входными путями запускаются из корня проекта. Сам `run.py` можно вызвать по полному пути из другой папки: стандартные пути данных и результатов определяются по расположению проекта.
+
+## Запустить Qdrant в Docker
+
+Запустите Docker Desktop в режиме Linux-контейнеров. Движок готов, когда `docker version` выводит раздел `Server`. Для первого запуска выполните из корня проекта:
+
+```powershell
+docker build -t extmem-qdrant:1.19.2 ./docker
+docker run -d --name extmem-qdrant -p 127.0.0.1:6333:6333 --mount "type=volume,source=extmem_qdrant_data,target=/qdrant/storage" extmem-qdrant:1.19.2
+```
+
+При следующем запуске используйте `docker start extmem-qdrant`. Проверить готовность сервера можно командой `Invoke-WebRequest -UseBasicParsing http://127.0.0.1:6333/readyz`. Коллекции хранятся в томе `extmem_qdrant_data`, HTTP API доступен на `127.0.0.1:6333`. Python и Ollama запускаются отдельно. Для команд с `--backend bm25` достаточно Python.
 
 ## Настроить оценку поиска
 
@@ -82,7 +93,7 @@ python run.py benchmark                                     # MemBench и Qdrant
 python run.py benchmark --config configs/criminal_code_benchmark.json # УК РФ и BM25
 ```
 
-Чтобы прогнать тот же корпус на другом хранилище, скопируйте его конфиг и поменяйте `backend` на `bm25` или `qdrant`. Для Qdrant поднимите локальный контейнер командой `docker start qdrant` или укажите адрес сервера в `db_url`. BM25 по умолчанию использует SQLite в памяти. Относительные пути к данным и результатам отсчитываются от каталога конфига.
+Чтобы прогнать тот же корпус на другом хранилище, скопируйте его конфиг и поменяйте `backend` на `bm25` или `qdrant`. Qdrant по умолчанию подключается к локальному контейнеру. Для другого адреса укажите `db_url`. В benchmark BM25 по умолчанию использует SQLite в памяти. Относительные пути к данным и результатам отсчитываются от каталога конфига.
 
 Для векторного поиска укажите `embedding_model` и префиксы `document_prefix` и `query_prefix`, которые ожидает модель. Если модель работает с исходным текстом, задайте пустые префиксы. Каждый прогон строит собственный индекс. Конфиг, метаданные и CSV-отчёты сохраняются в `results_dir`. Модель генерации ответов задаётся отдельно, например через `python run.py experiment --model llama3.1:8b`.
 
@@ -99,14 +110,15 @@ python run.py data experiment --config configs/experiment_stage4.json
 
 ## Поиск по папке PDF
 
-Укажите папку с документами при индексации и поиске. Комплекс обработает все PDF с текстовым слоем, включая файлы в подпапках, и покажет найденные фрагменты с именем файла и номером страницы.
+Укажите путь к своей папке с документами при индексации и поиске. Комплекс обработает PDF с текстовым слоем, включая файлы в подпапках, и покажет найденные фрагменты с именем файла и номером страницы.
 
 ```powershell
-python run.py collect --pdf-dir "data/pdf" --backend bm25
-python run.py search "поисковый запрос" --pdf-dir "data/pdf" --backend bm25
+$pdfDir = "C:\Documents\PDF"
+python run.py collect --pdf-dir $pdfDir --backend bm25
+python run.py search "поисковый запрос" --pdf-dir $pdfDir --backend bm25
 ```
 
-Повторите `collect` после добавления, замены или удаления файлов. Для PDF, состоящих из сканов, сначала выполните распознавание текста (OCR).
+Повторите `collect` после изменения состава папки. Для индексации нужен хотя бы один PDF с извлекаемым текстом. Для сканов сначала выполните распознавание текста (OCR). Для векторного поиска запустите Qdrant и укажите `--backend qdrant` в обеих командах.
 
 ## Команды
 

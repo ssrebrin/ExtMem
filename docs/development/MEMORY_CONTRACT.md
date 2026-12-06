@@ -54,7 +54,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe run.py data generate
 ```
 
-Для нового локального контейнера запустите `docker run -d --name qdrant -p 127.0.0.1:6333:6333 qdrant/qdrant:v1.19.2`. Для уже созданного контейнера используйте `docker start qdrant`. Адрес можно переопределить в `methods.vector.db_url`. См. [выпуск Qdrant 1.19.2](https://github.com/qdrant/qdrant/releases/tag/v1.19.2).
+Команды сборки и запуска контейнера с постоянным томом приведены в [корневом README](../../README.md#запустить-qdrant-в-docker). Адрес можно переопределить в `methods.vector.db_url`. См. [выпуск Qdrant 1.19.2](https://github.com/qdrant/qdrant/releases/tag/v1.19.2).
 
 Генерация требует запущенного Ollama и `llama3.1:8b` с digest из протокола. E5 читает закреплённый snapshot из кеша Hugging Face. При подготовке нового окружения его можно загрузить явно.
 

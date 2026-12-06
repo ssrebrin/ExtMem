@@ -42,7 +42,7 @@ dist/
 /scripts/documents/
 /Отчёт о практике — черновик.docx
 ~$*.docx
-/*.docx
+*.docx
 
 # OS metadata
 Thumbs.db
